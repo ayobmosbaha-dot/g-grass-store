@@ -69,7 +69,7 @@ async function loadStore(){
     categories=cr.data||[];
     products=(pr.data||[]).map(p=>({...p,cat:categories.find(c=>c.id===p.category_id)?.name||'عام',desc:p.description||'',image:p.image_url||''}));
     renderTabs(); render(); fillCategorySelect();
-  }catch(e){console.error(e);el('products').innerHTML='<p class="empty">تعذر تحميل المنتجات. راجع إعدادات قاعدة البيانات والاتصال.</p>';}
+  }catch(e){console.error('Supabase load error:',e);el('products').innerHTML='<p class="empty">تعذر تحميل البيانات: '+escapeHtml(e.message||e.details||e.hint||String(e))+'</p>'; }
 }
 function renderTabs(){const names=['الكل',...categories.map(c=>c.name)];el('tabs').innerHTML=names.map(c=>`<button class="${c===category?'active':''}" onclick="setCat(${JSON.stringify(c)},this)">${escapeHtml(c)}</button>`).join('')}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
