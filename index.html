@@ -82,7 +82,31 @@ function updateCart(){let ids=Object.keys(cart);el('cartItems').innerHTML=ids.le
 function change(id,n){cart[id]+=n;if(cart[id]<=0)delete cart[id];el('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);updateCart()}
 function openCart(){updateCart();el('overlay').classList.add('show')}function closeCart(){el('overlay').classList.remove('show')}
 function sendOrder(){let ids=Object.keys(cart);if(!ids.length){alert('السلة فارغة');return}let name=el('customer').value.trim(),phone=el('phone').value.trim(),address=el('address').value.trim();if(!name||!phone){alert('يرجى كتابة الاسم ورقم الهاتف');return}let sum=ids.reduce((s,id)=>s+(Number(products.find(p=>String(p.id)===String(id))?.price)||0)*cart[id],0);let lines=ids.map(id=>{let p=products.find(x=>String(x.id)===String(id));return `• ${p.name} × ${cart[id]} — ${Number(p.price)?Number(p.price)*cart[id]+' د.ل':'يرجى إرسال عرض سعر'}`}).join('\n');let msg=`طلب جديد من متجر G*GRASS\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address||'غير محدد'}\n\nالمنتجات:\n${lines}\n\nالإجمالي المعروف: ${sum} د.ل\nيرجى تأكيد الطلب.`;window.open('https://wa.me/218922906804?text='+encodeURIComponent(msg),'_blank')}
-async function openAdminLogin(){const email=prompt('البريد الإلكتروني لحساب المدير:');if(!email)return;const password=prompt('كلمة المرور:');if(!password)return;const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){alert('تعذر تسجيل الدخول: '+error.message);return}currentUser=data.user;await verifyAdmin()}
+async function openAdminLogin(){
+  const phone=prompt('رقم هاتف المدير:');
+  if(!phone)return;
+
+  if(phone.trim()!=='0922906804'){
+    alert('رقم الهاتف غير صحيح');
+    return;
+  }
+
+  const password=prompt('كلمة المرور:');
+  if(!password)return;
+
+  const {data,error}=await sb.auth.signInWithPassword({
+    email:'ayobmosbaha@gmail.com',
+    password
+  });
+
+  if(error){
+    alert('تعذر تسجيل الدخول: '+error.message);
+    return;
+  }
+
+  currentUser=data.user;
+  await verifyAdmin();
+}
 async function verifyAdmin(){const {data,error}=await sb.from('profiles').select('role,full_name').eq('id',currentUser.id).single();if(error||data?.role!=='admin'){await sb.auth.signOut();currentUser=null;alert('هذا الحساب ليس لديه صلاحية مدير.');return}el('adminPanel').classList.add('show');el('adminLoginBtn').textContent='لوحة الإدارة';el('adminStatus').textContent='مرحباً '+(data.full_name||'بالمدير');render();fillCategorySelect()}
 async function adminLogout(){await sb.auth.signOut();currentUser=null;el('adminPanel').classList.remove('show');el('adminLoginBtn').textContent='دخول الإدارة';render()}
 function fillCategorySelect(){el('pCategory').innerHTML='<option value="">اختر القسم</option>'+categories.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
