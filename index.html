@@ -60,31 +60,25 @@ const el=id=>document.getElementById(id);
 function money(v){return Number(v||0)?Number(v).toLocaleString('en-US')+' د.ل':'اطلب عرض سعر'}
 async function loadStore(){
   try{
-    const [pr,cr]=await Promise.all([
-      sb.from('products').select('*').eq('is_active',true).order('created_at',{ascending:false}),
-      sb.from('categories').select('*').order('name')
-    ]);
-    if(pr.error) throw pr.error; if(cr.error) throw cr.error;
-    products=(pr.data||[]).map(p=>({...p,cat:categories.find(c=>c.id===p.category_id)?.name||'عام',desc:p.description||'',image:p.image_url||''}));
-    categories=cr.data||[];
-    products=(pr.data||[]).map(p=>({...p,cat:categories.find(c=>c.id===p.category_id)?.name||'عام',desc:p.description||'',image:p.image_url||''}));
-    renderTabs(); render(); fillCategorySelect();
-  }catch(e){console.error('Supabase load error:',e);el('products').innerHTML='<p class="empty">تعذر تحميل البيانات: '+escapeHtml(e.message||e.details||e.hint||String(e))+'</p>'; }
-}
-function renderTabs(){const names=['الكل',...categories.map(c=>c.name)];el('tabs').innerHTML=names.map(c=>`<button class="${c===category?'active':''}" onclick="setCat(${JSON.stringify(c)},this)">${escapeHtml(c)}</button>`).join('')}
-function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setCat(c,b){category=c;document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');render()}
-function render(){let q=el('search').value.trim().toLowerCase();let list=products.filter(p=>(category==='الكل'||p.cat===category)&&(`${p.name} ${p.desc}`).toLowerCase().includes(q));el('sectionTitle').textContent=category==='الكل'?'كل المنتجات':category;el('products').innerHTML=list.map(p=>`<article class="card" onclick="openProduct('${p.id}')"><div class="photo">${p.image?`<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">`:'صورة المنتج تضاف هنا'}</div><div class="details"><span class="tag">${escapeHtml(p.cat)}</span><h3>${escapeHtml(p.name)}</h3><div class="desc">${escapeHtml(p.desc)}</div><div class="price">${money(p.price)}</div><button class="add" onclick="event.stopPropagation();add('${p.id}')">أضف للسلة</button><button class="close" onclick="event.stopPropagation();openProduct('${p.id}')">عرض التفاصيل</button>${currentUser?`<button class="close" onclick="event.stopPropagation();editProduct('${p.id}')">تعديل</button><button class="close" onclick="event.stopPropagation();deleteProduct('${p.id}')">حذف</button>`:''}</div></article>`).join('')||'<p class="empty">لا توجد منتجات حالياً. ترقبوا إضافة المنتجات قريباً.</p>'}
-function openProduct(id){let p=products.find(x=>String(x.id)===String(id));if(!p)return;el('detailName').textContent=p.name;el('detailCategory').textContent=p.cat;el('detailDescription').textContent=p.desc||'لا يوجد وصف مضاف لهذا المنتج حالياً.';el('detailPrice').textContent=money(p.price);let im=el('detailImage');if(p.image){im.src=p.image;im.style.display='block'}else{im.removeAttribute('src');im.style.display='none'}el('detailAdd').onclick=()=>{add(id);closeProduct()};el('productOverlay').classList.add('show')}
-function closeProduct(){el('productOverlay').classList.remove('show')}
-function add(id){cart[id]=(cart[id]||0)+1;updateCart();el('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0)}
-function updateCart(){let ids=Object.keys(cart);el('cartItems').innerHTML=ids.length?ids.map(id=>{let p=products.find(x=>String(x.id)===String(id));if(!p)return '';return `<div class="cartline"><div><b>${escapeHtml(p.name)}</b><div class="note">${money(p.price)}</div><div class="qty"><button onclick="change('${id}',-1)">−</button>${cart[id]}<button onclick="change('${id}',1)">+</button></div></div><b>${Number(p.price)?Number(p.price)*cart[id]+' د.ل':'عرض سعر'}</b></div>`}).join(''):'<p class="empty">السلة فارغة حالياً.</p>';let sum=ids.reduce((s,id)=>s+(Number(products.find(p=>String(p.id)===String(id))?.price)||0)*cart[id],0);el('total').textContent=sum+' د.ل'}
-function change(id,n){cart[id]+=n;if(cart[id]<=0)delete cart[id];el('count').textContent=Object.values(cart).reduce((a,b)=>a+b,0);updateCart()}
-function openCart(){updateCart();el('overlay').classList.add('show')}function closeCart(){el('overlay').classList.remove('show')}
-function sendOrder(){let ids=Object.keys(cart);if(!ids.length){alert('السلة فارغة');return}let name=el('customer').value.trim(),phone=el('phone').value.trim(),address=el('address').value.trim();if(!name||!phone){alert('يرجى كتابة الاسم ورقم الهاتف');return}let sum=ids.reduce((s,id)=>s+(Number(products.find(p=>String(p.id)===String(id))?.price)||0)*cart[id],0);let lines=ids.map(id=>{let p=products.find(x=>String(x.id)===String(id));return `• ${p.name} × ${cart[id]} — ${Number(p.price)?Number(p.price)*cart[id]+' د.ل':'يرجى إرسال عرض سعر'}`}).join('\n');let msg=`طلب جديد من متجر G*GRASS\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address||'غير محدد'}\n\nالمنتجات:\n${lines}\n\nالإجمالي المعروف: ${sum} د.ل\nيرجى تأكيد الطلب.`;window.open('https://wa.me/218922906804?text='+encodeURIComponent(msg),'_blank')}
-async function openAdminLogin(){
-  const phone=prompt('رقم هاتف المدير:');
-  if(!phone)return;
+ const [pr,cr]=await Promise.all([
+  sb.from('products').select('*').eq('is_active',true).order('created_at',{ascending:false}),
+  sb.from('categories').select('*').order('name')
+]);
+if(pr.error) throw pr.error;
+if(cr.error) throw cr.error;
+
+categories=cr.data||[];
+
+products=(pr.data||[]).map(p=>({
+  ...p,
+  cat:categories.find(c=>c.id===p.category_id)?.name||'عام',
+  desc:p.description||'',
+  image:p.image_url||''
+}));
+
+renderTabs();
+render();
+fillCategorySelect();
 
   if(phone.trim()!=='0922906804'){
     alert('رقم الهاتف غير صحيح');
