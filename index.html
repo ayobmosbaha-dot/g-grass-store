@@ -91,6 +91,44 @@ async function openAdminLogin(){
     return;
   }
 
+  if(confirm('هل نسيت كلمة المرور؟ اضغط موافق لإرسال رابط الاستعادة')){
+    const {error}=await sb.auth.resetPasswordForEmail(
+      'ayobmosbaha@gmail.com',
+      {redirectTo:'https://ggrass-store.vercel.app/'}
+    );
+
+    if(error){
+      alert('تعذر إرسال الرابط: '+error.message);
+    }else{
+      alert('تم إرسال رابط استعادة كلمة المرور إلى بريد المدير.');
+    }
+    return;
+  }
+
+  const password=prompt('كلمة المرور:');
+  if(!password)return;
+
+  const {data,error}=await sb.auth.signInWithPassword({
+    email:'ayobmosbaha@gmail.com',
+    password:password
+  });
+
+  if(error){
+    alert('تعذر تسجيل الدخول: '+error.message);
+    return;
+  }
+
+  currentUser=data.user;
+  await verifyAdmin();
+}
+  const phone=prompt('رقم هاتف المدير:');
+  if(!phone)return;
+
+  if(phone.trim()!=='0922906804'){
+    alert('رقم الهاتف غير صحيح');
+    return;
+  }
+
   const password=prompt('كلمة المرور:');
   if(!password)return;
 
